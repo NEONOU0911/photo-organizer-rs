@@ -122,25 +122,34 @@ jobs:
           retention-days: 30
 
   # ---------- 打标签时：把两个产物一起发到 Release ----------
+  # 用 always()：macOS runner 排队被取消时（云端容量紧张会这样），exe 仍然要能发出去。
   publish:
     name: 发布到 Release
     needs: [windows, macos]
-    if: startsWith(github.ref, 'refs/tags/')
+    if: always() && startsWith(github.ref, 'refs/tags/') && (needs.windows.result == 'success' || needs.macos.result == 'success')
     runs-on: ubuntu-latest
 
     steps:
-      - name: 下载两个产物
+      - name: 下载 exe
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
+          name: photo-organizer-windows-x64
           path: assets
-          merge-multiple: true
+
+      - name: 下载 .app 压缩包
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: photo-organizer-macos-universal
+          path: assets
 
       - name: 列出待发布文件
-        run: find assets -type f -printf '%p  %s bytes\n'
+        run: ls -lh assets || true
 
       - name: 附加到 Release
         uses: softprops/action-gh-release@v2
         with:
           files: assets/*
-          fail_on_unmatched_files: true
+          fail_on_unmatched_files: false
           generate_release_notes: true
