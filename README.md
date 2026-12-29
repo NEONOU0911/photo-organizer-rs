@@ -154,6 +154,8 @@ bash packaging/macos/build_app.sh
 
 没有 Mac 也能拿到 `.app`：仓库里已带 `.github/workflows/build-macos.yml`，推代码就自动编译。
 
+仓库：<https://github.com/NEONOU0911/photo-organizer-rs>　·　构建记录：<https://github.com/NEONOU0911/photo-organizer-rs/actions>
+
 **触发条件**
 
 | 动作 | 结果 |
@@ -162,7 +164,13 @@ bash packaging/macos/build_app.sh
 | 在 Actions 页面点「Run workflow」 | 手动跑一次 |
 | 推 `v*` 标签（如 `v1.2.0`） | 除 Artifacts 外，还会自动发到 Release 页面 |
 
-**拿产物**：仓库 → Actions → 左侧「macOS 通用版」→ 点最新那次运行 → 页面底部 `Artifacts` 下载 `photo-organizer-macos-universal`，解开就是 `照片智能归档-v1.2.0-macos-universal.zip`（内含 `.app`）。
+**拿产物**（两种方式）：
+
+1. **Release 页**：打开仓库右侧 `Releases`，下载最新一版的 `照片智能归档-v<版本>-macos-universal.zip`（打 `v*` 标签时自动发布，不用登录）。
+2. **Actions 页**：仓库 → Actions → 左侧「macOS 通用版」→ 点最新那次运行（绿色对勾）→ 页面底部 `Artifacts` 下载 `photo-organizer-macos-universal`。注意这一份需要登录 GitHub 才能下，且会多套一层 zip。
+
+两层 zip 都解开后得到 `照片智能归档.app`：外层是 Actions 的打包、内层是 `ditto` 打的包。用访达双击解压即可；命令行请用 `ditto -x -k <zip>`（中文名是按 UTF-8 存的，普通 `unzip` 在个别系统上会显示乱码）。
+
 
 **第一次推送**（本仓库已初始化好 `main` 分支和 `.gitignore`，`target/`、`dist/` 不会入库）：
 
@@ -173,12 +181,14 @@ git push -u origin main
 
 workflow 里做了这些事：
 
-- 跑在 `macos-14`（Apple Silicon）上，同时装 `aarch64-apple-darwin` 与 `x86_64-apple-darwin` 两个目标，Xcode 能交叉链接 x86_64，所以一个 runner 就够
-- 先 `cargo test --release`（19 个用例），过了才打包，避免把坏版本发出去
+- 跑在 `macos-15`（Apple Silicon）上，同时装 `aarch64-apple-darwin` 与 `x86_64-apple-darwin` 两个目标，Xcode 能交叉链接 x86_64，所以一个 runner 就够
+- 先 `cargo test --release`（23 个用例），过了才打包，避免把坏版本发出去
 - 直接复用 `packaging/macos/build_app.sh`，本地和云端只有一套打包逻辑，不会两边跑偏
 - 打包后用 `lipo -info` 打印一次架构做核对，并列出 `dist/macos` 里的文件
 - 缓存 `target` 目录，第二次之后的构建会快不少
 - 同一分支的新推送会取消上一次未完成的运行（`concurrency`）
+
+> 关于 runner 标号：一开始用的是 `macos-14`，会出现「运行刚创建就被取消、0 个步骤、没分配 runner」的现象——那个镜像已经在云端下线了。同一份代码换成 `macos-15` 后一次通过，所以现在固定用 `macos-15`。若以后 `macos-15` 也下线，把 `runs-on` 改成 `macos-latest` 即可。
 
 注意两点：公开仓库的 Actions 免费；私有仓库按分钟计费（macOS runner 倍率较高）。另外是 ad-hoc 签名、没做公证，别人下载后首次打开仍需右键 →「打开」。
 
