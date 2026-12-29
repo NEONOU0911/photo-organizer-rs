@@ -13,8 +13,26 @@ jobs:
       - name: hello
         run: echo ok-ubuntu
 
-  macos-smoke:
+  macos-13:
+    runs-on: macos-13
+    steps:
+      - name: hello
+        run: sw_vers && uname -m
+
+  macos-14:
     runs-on: macos-14
+    steps:
+      - name: hello
+        run: sw_vers && uname -m
+
+  macos-15:
+    runs-on: macos-15
+    steps:
+      - name: hello
+        run: sw_vers && uname -m
+
+  macos-latest:
+    runs-on: macos-latest
     steps:
       - name: hello
         run: sw_vers && uname -m
