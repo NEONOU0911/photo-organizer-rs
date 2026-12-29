@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build-macos:
     name: 编译 Intel + Apple Silicon 通用版
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 40
 
     steps:
