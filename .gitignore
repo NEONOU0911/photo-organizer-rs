@@ -26,3 +26,7 @@ photo-organizer-rs/dist/
 *.swp
 .idea/
 .vscode/
+
+# 交付用的二进制不进仓库（Release / Artifacts 里发布）
+/*.exe
+/*.zip
