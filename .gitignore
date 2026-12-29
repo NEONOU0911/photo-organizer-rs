@@ -2,6 +2,25 @@
 photo-organizer-rs/target/
 photo-organizer-rs/dist/
 
+# 根目录里被随手放下的照片 / 素材，别跟着代码一起提交
+/*.jpg
+/*.jpeg
+/*.png
+/*.JPG
+/*.JPEG
+/*.NEF
+/*.nef
+/*.CR2
+/*.cr2
+/*.ARW
+/*.arw
+/*.DNG
+/*.dng
+/*.tif
+/*.tiff
+/*.heic
+/*.HEIC
+
 # 编辑器 / 系统杂项
 .DS_Store
 *.swp
