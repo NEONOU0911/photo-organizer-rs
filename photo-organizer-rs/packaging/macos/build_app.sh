@@ -77,3 +77,6 @@ ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 
 echo "==> 完成"
 ls -lh "$OUT"
+echo
+echo "用法：把 $APP_NAME.app 拖进要整理的照片文件夹，打开后默认源目录就是这个文件夹（.app 所在目录）。"
+echo "      目标目录默认是它的上一层，可在界面里改。"

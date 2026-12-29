@@ -134,7 +134,7 @@ photo-organizer-rs/
 - **窗口尺寸**：macOS 在创建窗口前问不到显示器工作区，改为建窗后第一帧读显示器尺寸再校正，小屏 / Retina 缩放同样不会超出屏幕
 - **字体**：优先 PingFang（`/System/Library/Fonts/PingFang.ttc`），并按字体集合（.ttc）里的序号取字重，中文不会出现方块；粗体走 Hiragino Sans GB W6，缺失时退回 PingFang
 - **图标**：`icon/app.icns`（16→1024 七档，已生成），由 `build_app.sh` 放进 `Contents/Resources`
-- **默认目录**：程序在 `.app/Contents/MacOS` 里，默认源目录改为 `~/Pictures`
+- **默认目录**：源目录默认取 `.app` **所在的文件夹**——把 app 拖进照片文件夹，打开就能直接归档；目标目录默认是它的上一层（和 Windows 版把 exe 放在照片文件夹里时的表现一致）
 - **皮肤记忆**：存到 `~/Library/Application Support/PhotoOrganizer/theme.txt`
 - **右键定位**：「打开」用 `open -R` 在 Finder 中选中
 - **构建脚本**：`winresource` 只在 Windows 编译，macOS 打包不依赖它
@@ -184,6 +184,7 @@ workflow 里做了这些事：
 
 ## 版本记录
 
+- **v1.2.2**（2026-12-29）macOS 默认源目录改为 `.app` 所在文件夹（不再固定在 `~/Pictures`），把 app 拖进照片文件夹即可直接归档；补 3 个单元测试覆盖 `.app` 包路径解析（含卷根、非 `.app` 目录误判）。
 - **v1.2.1**（2026-12-29）加 GitHub Actions 云端构建：推代码即编译 Intel + Apple Silicon 通用版 `.app`，产物挂 Artifacts，打 `v*` 标签自动发 Release；仓库初始化 `main` 分支与 `.gitignore`，压缩包名带上版本号。
 - **v1.2.0**（2026-12-29）支持 macOS：窗口尺寸改为运行时按显示器校正、字体按 .ttc 序号取字重（PingFang / Hiragino）、`app.icns` 图标、`packaging/macos/build_app.sh` 一键产出 Intel + Apple Silicon 通用版 `.app`；`windows_subsystem`、`winresource` 等 Windows 专属项改为条件编译。
 - **v1.1.1**（2026-12-29）「开始归档」按钮改回单一主色（去掉右侧补色带），进度条头部也统一为主色，不再有双色拼接；第二色只保留在卡片标题的小色条上。

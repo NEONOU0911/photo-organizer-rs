@@ -1383,17 +1383,17 @@ fn recommended_threads() -> usize {
 }
 
 fn default_source_dir() -> PathBuf {
-    // macOS 上程序本体在 xxx.app/Contents/MacOS 里，拿它当默认源目录毫无意义。
+    // macOS：默认源目录就是「.app 自己所在的文件夹」——用户把 app 拖到照片文件夹里，
+    // 打开就能直接归档，不用再手选一次路径。
     #[cfg(target_os = "macos")]
-    if let Some(home) = std::env::var_os("HOME") {
-        let home = PathBuf::from(home);
-        for sub in ["Pictures", "Desktop", "Downloads"] {
-            let dir = home.join(sub);
-            if dir.is_dir() {
-                return dir;
-            }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = dir_containing_app(&exe) {
+            return dir;
         }
-        return home;
+        // 不是从 .app 里跑起来的（比如 cargo run），退回可执行文件所在目录。
+        if let Some(dir) = exe.parent() {
+            return dir.to_path_buf();
+        }
     }
 
     if let Ok(exe) = std::env::current_exe() {
@@ -1408,6 +1408,26 @@ fn default_source_dir() -> PathBuf {
         }
     }
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+/// 从可执行文件路径往上找 `xxx.app` 包，返回该包所在的文件夹（即 app 被拖到的位置）。
+///
+/// 例：`/Users/me/照片/照片智能归档.app/Contents/MacOS/photo-organizer`
+///  → `/Users/me/照片`
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn dir_containing_app(exe: &Path) -> Option<PathBuf> {
+    let mut cur = Some(exe);
+    while let Some(p) = cur {
+        let is_bundle = p
+            .extension()
+            .map(|e| e.eq_ignore_ascii_case("app"))
+            .unwrap_or(false);
+        if is_bundle {
+            return p.parent().map(|d| d.to_path_buf());
+        }
+        cur = p.parent();
+    }
+    None
 }
 
 fn reveal_in_explorer(path: &Path) {
@@ -1436,5 +1456,38 @@ fn reveal_in_explorer(path: &Path) {
             path.parent().map(|p| p.to_path_buf()).unwrap_or_default()
         };
         let _ = std::process::Command::new("xdg-open").arg(p).spawn();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn macos_bundle_dir_is_the_folder_holding_the_app() {
+        let exe = Path::new("/Users/me/照片/照片智能归档.app/Contents/MacOS/photo-organizer");
+        assert_eq!(
+            dir_containing_app(exe),
+            Some(PathBuf::from("/Users/me/照片"))
+        );
+    }
+
+    #[test]
+    fn bundle_at_volume_root_still_resolves() {
+        let exe = Path::new("/照片智能归档.app/Contents/MacOS/photo-organizer");
+        assert_eq!(dir_containing_app(exe), Some(PathBuf::from("/")));
+    }
+
+    #[test]
+    fn plain_binary_outside_a_bundle_has_no_app_folder() {
+        let exe = Path::new("/Users/me/photo-organizer-rs/target/release/photo-organizer");
+        assert_eq!(dir_containing_app(exe), None);
+    }
+
+    #[test]
+    fn name_ending_with_app_but_not_a_bundle_is_ignored() {
+        // 目录名里带 app 但扩展名不是 .app（例如 "myapp"）不能被误判
+        let exe = Path::new("/Users/me/myapp/Contents/MacOS/photo-organizer");
+        assert_eq!(dir_containing_app(exe), None);
     }
 }
