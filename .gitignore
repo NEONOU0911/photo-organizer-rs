@@ -1,0 +1,9 @@
+# Rust 编译产物
+photo-organizer-rs/target/
+photo-organizer-rs/dist/
+
+# 编辑器 / 系统杂项
+.DS_Store
+*.swp
+.idea/
+.vscode/
