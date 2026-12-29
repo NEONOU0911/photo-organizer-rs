@@ -146,12 +146,45 @@ cd photo-organizer-rs
 bash packaging/macos/build_app.sh
 ```
 
-脚本会依次：装两个 target → 分别编译 → `lipo -create` 合成通用二进制 → 组装 `照片智能归档.app`（带 `Info.plist` 与图标）→ ad-hoc 签名 → 输出 `dist/macos/照片智能归档-macos-universal.zip`。
+脚本会依次：装两个 target → 分别编译 → `lipo -create` 合成通用二进制 → 组装 `照片智能归档.app`（带 `Info.plist` 与图标）→ ad-hoc 签名 → 输出 `dist/macos/照片智能归档-v<版本>-macos-universal.zip`。
 
 首次打开若被 Gatekeeper 拦住（未用开发者证书签名），右键 →「打开」，或执行 `xattr -dr com.apple.quarantine "照片智能归档.app"`。要分发给别人并免掉这一步，需要 Apple Developer 证书做正式签名 + 公证。
 
+## 云端编译（GitHub Actions）
+
+没有 Mac 也能拿到 `.app`：仓库里已带 `.github/workflows/build-macos.yml`，推代码就自动编译。
+
+**触发条件**
+
+| 动作 | 结果 |
+| --- | --- |
+| push 到任意分支 | 跑一次完整构建，产物挂在这次运行的 Artifacts 里 |
+| 在 Actions 页面点「Run workflow」 | 手动跑一次 |
+| 推 `v*` 标签（如 `v1.2.0`） | 除 Artifacts 外，还会自动发到 Release 页面 |
+
+**拿产物**：仓库 → Actions → 左侧「macOS 通用版」→ 点最新那次运行 → 页面底部 `Artifacts` 下载 `photo-organizer-macos-universal`，解开就是 `照片智能归档-v1.2.0-macos-universal.zip`（内含 `.app`）。
+
+**第一次推送**（本仓库已初始化好 `main` 分支和 `.gitignore`，`target/`、`dist/` 不会入库）：
+
+```bash
+git remote add origin https://github.com/<你的账号>/<仓库名>.git
+git push -u origin main
+```
+
+workflow 里做了这些事：
+
+- 跑在 `macos-14`（Apple Silicon）上，同时装 `aarch64-apple-darwin` 与 `x86_64-apple-darwin` 两个目标，Xcode 能交叉链接 x86_64，所以一个 runner 就够
+- 先 `cargo test --release`（19 个用例），过了才打包，避免把坏版本发出去
+- 直接复用 `packaging/macos/build_app.sh`，本地和云端只有一套打包逻辑，不会两边跑偏
+- 打包后用 `lipo -info` 打印一次架构做核对，并列出 `dist/macos` 里的文件
+- 缓存 `target` 目录，第二次之后的构建会快不少
+- 同一分支的新推送会取消上一次未完成的运行（`concurrency`）
+
+注意两点：公开仓库的 Actions 免费；私有仓库按分钟计费（macOS runner 倍率较高）。另外是 ad-hoc 签名、没做公证，别人下载后首次打开仍需右键 →「打开」。
+
 ## 版本记录
 
+- **v1.2.1**（2026-12-29）加 GitHub Actions 云端构建：推代码即编译 Intel + Apple Silicon 通用版 `.app`，产物挂 Artifacts，打 `v*` 标签自动发 Release；仓库初始化 `main` 分支与 `.gitignore`，压缩包名带上版本号。
 - **v1.2.0**（2026-12-29）支持 macOS：窗口尺寸改为运行时按显示器校正、字体按 .ttc 序号取字重（PingFang / Hiragino）、`app.icns` 图标、`packaging/macos/build_app.sh` 一键产出 Intel + Apple Silicon 通用版 `.app`；`windows_subsystem`、`winresource` 等 Windows 专属项改为条件编译。
 - **v1.1.1**（2026-12-29）「开始归档」按钮改回单一主色（去掉右侧补色带），进度条头部也统一为主色，不再有双色拼接；第二色只保留在卡片标题的小色条上。
 - **v1.1.0**（2026-12-29）新增 6 套外观皮肤（3 套邻近色 + 3 套互补色），右上角「外观」面板一点即换、立即生效并记住选择；配色从写死常量改为 `Palette` 结构 + 运行时读取，新增作者的皮肤只需加一条数据。

@@ -1,6 +1,6 @@
 ﻿[package]
 name = "photo-organizer"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2021"
 description = "照片智能归档 - 按文件日期整理照片"
 
