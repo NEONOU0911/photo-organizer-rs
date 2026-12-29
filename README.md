@@ -146,7 +146,7 @@ cd photo-organizer-rs
 bash packaging/macos/build_app.sh
 ```
 
-脚本会依次：装两个 target → 分别编译 → `lipo -create` 合成通用二进制 → 组装 `照片智能归档.app`（带 `Info.plist` 与图标）→ ad-hoc 签名 → 输出 `dist/macos/照片智能归档-v<版本>-macos-universal.zip`。
+脚本会依次：装两个 target → 分别编译 → `lipo -create` 合成通用二进制 → 组装 `照片智能归档.app`（带 `Info.plist` 与图标）→ ad-hoc 签名 → 输出 `dist/macos/photo-organizer-v<版本>-macos-universal.zip`（压缩包名是 ASCII，因为 GitHub 发 Release 时会把非 ASCII 文件名吃掉；里面的 `.app` 仍是中文名）。
 
 首次打开若被 Gatekeeper 拦住（未用开发者证书签名），右键 →「打开」，或执行 `xattr -dr com.apple.quarantine "照片智能归档.app"`。要分发给别人并免掉这一步，需要 Apple Developer 证书做正式签名 + 公证。
 
@@ -166,7 +166,7 @@ bash packaging/macos/build_app.sh
 
 **拿产物**（两种方式）：
 
-1. **Release 页**：打开仓库右侧 `Releases`，下载最新一版的 `照片智能归档-v<版本>-macos-universal.zip`（打 `v*` 标签时自动发布，不用登录）。
+1. **Release 页**：打开仓库右侧 `Releases`，下载最新一版的 `photo-organizer-v<版本>-macos-universal.zip`（打 `v*` 标签时自动发布，不用登录）。
 2. **Actions 页**：仓库 → Actions → 左侧「macOS 通用版」→ 点最新那次运行（绿色对勾）→ 页面底部 `Artifacts` 下载 `photo-organizer-macos-universal`。注意这一份需要登录 GitHub 才能下，且会多套一层 zip。
 
 两层 zip 都解开后得到 `照片智能归档.app`：外层是 Actions 的打包、内层是 `ditto` 打的包。用访达双击解压即可；命令行请用 `ditto -x -k <zip>`（中文名是按 UTF-8 存的，普通 `unzip` 在个别系统上会显示乱码）。

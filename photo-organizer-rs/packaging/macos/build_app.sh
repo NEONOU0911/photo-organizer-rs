@@ -71,7 +71,8 @@ codesign --force --deep --sign - "$APP"
 codesign --verify --verbose "$APP" || true
 
 echo "==> 打 zip"
-ZIP="$OUT/$APP_NAME-v$VERSION-macos-universal.zip"
+# 压缩包名用 ASCII：GitHub 上传 Release 资产时会把中文名吃掉，.app 本身仍叫中文名
+ZIP="$OUT/photo-organizer-v$VERSION-macos-universal.zip"
 rm -f "$ZIP"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 
