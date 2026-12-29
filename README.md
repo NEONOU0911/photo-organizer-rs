@@ -152,27 +152,36 @@ bash packaging/macos/build_app.sh
 
 ## 云端编译（GitHub Actions）
 
-没有 Mac 也能拿到 `.app`：仓库里已带 `.github/workflows/build-macos.yml`，推代码就自动编译。
+没有 Windows 或 Mac 环境也能拿到成品：仓库里带 `.github/workflows/build-release.yml`，推代码就自动编 **Windows exe** 和 **macOS 通用版 `.app`**。
 
 仓库：<https://github.com/NEONOU0911/photo-organizer-rs>　·　构建记录：<https://github.com/NEONOU0911/photo-organizer-rs/actions>
+
+**两个构建任务 + 一个发布任务**
+
+| 任务 | Runner | 产出 |
+| --- | --- | --- |
+| `Windows x64 编译 exe` | `windows-latest` | `photo-organizer-v<版本>-windows-x64.exe`（单文件，图标已内嵌） |
+| `macOS 编译通用版 .app` | `macos-15` | `photo-organizer-v<版本>-macos-universal.zip`（内含 Intel + Apple Silicon 二合一 `.app`） |
+| `发布到 Release` | `ubuntu-latest` | 仅在打 `v*` 标签时运行，把上面两个产物一起挂到 Release |
 
 **触发条件**
 
 | 动作 | 结果 |
 | --- | --- |
-| push 到任意分支 | 跑一次完整构建，产物挂在这次运行的 Artifacts 里 |
+| push 到任意分支 | 两个任务并行跑一次，产物挂在该次运行的 Artifacts 里 |
 | 在 Actions 页面点「Run workflow」 | 手动跑一次 |
-| 推 `v*` 标签（如 `v1.2.0`） | 除 Artifacts 外，还会自动发到 Release 页面 |
+| 推 `v*` 标签（如 `v1.2.2`） | 除 Artifacts 外，两个产物自动发到 Release 页面 |
 
 **拿产物**（两种方式）：
 
-1. **Release 页**：打开仓库右侧 `Releases`，下载最新一版的 `photo-organizer-v<版本>-macos-universal.zip`（打 `v*` 标签时自动发布，不用登录）。
-2. **Actions 页**：仓库 → Actions → 左侧「macOS 通用版」→ 点最新那次运行（绿色对勾）→ 页面底部 `Artifacts` 下载 `photo-organizer-macos-universal`。注意这一份需要登录 GitHub 才能下，且会多套一层 zip。
+1. **Release 页（推荐）**：仓库右侧 `Releases` → 最新一版，直接下 `photo-organizer-v<版本>-windows-x64.exe` 和 `photo-organizer-v<版本>-macos-universal.zip`，不用登录 GitHub。
+2. **Actions 页**：仓库 → Actions → 左侧「发行版构建」→ 点最新那次运行 → 页面底部 `Artifacts`，分别下 `photo-organizer-windows-x64`、`photo-organizer-macos-universal`。这一份需要登录，而且会被打成一个外层 zip。
 
-两层 zip 都解开后得到 `照片智能归档.app`：外层是 Actions 的打包、内层是 `ditto` 打的包。用访达双击解压即可；命令行请用 `ditto -x -k <zip>`（中文名是按 UTF-8 存的，普通 `unzip` 在个别系统上会显示乱码）。
+macOS 那份解开（外层 + `ditto` 内层共两层）得到 `照片智能归档.app`：用访达双击解压即可；命令行请用 `ditto -x -k <zip>`（中文名按 UTF-8 存，个别系统的 `unzip` 会显示乱码）。
 
+**资产命名为什么是英文**：GitHub 上传 Release 资产时会把非 ASCII 文件名吃掉（实测中文部分会被整段删掉，只剩 `-v1.2.2-macos-universal.zip` 这种残名），所以压缩包和 exe 都用 ASCII 名；程序本身的名称、窗口标题、`.app` 包名仍是中文「照片智能归档」。
 
-**第一次推送**（本仓库已初始化好 `main` 分支和 `.gitignore`，`target/`、`dist/` 不会入库）：
+**第一次推送**（本仓库已初始化好 `main` 分支和 `.gitignore`，`target/`、`dist/`、根目录的 exe / zip 都不会入库）：
 
 ```bash
 git remote add origin https://github.com/<你的账号>/<仓库名>.git
@@ -181,10 +190,10 @@ git push -u origin main
 
 workflow 里做了这些事：
 
-- 跑在 `macos-15`（Apple Silicon）上，同时装 `aarch64-apple-darwin` 与 `x86_64-apple-darwin` 两个目标，Xcode 能交叉链接 x86_64，所以一个 runner 就够
-- 先 `cargo test --release`（23 个用例），过了才打包，避免把坏版本发出去
-- 直接复用 `packaging/macos/build_app.sh`，本地和云端只有一套打包逻辑，不会两边跑偏
-- 打包后用 `lipo -info` 打印一次架构做核对，并列出 `dist/macos` 里的文件
+- Windows 任务跑 `windows-latest`：`cargo test --release`（23 个用例）→ `cargo build --release` → 复制成带版本号的 exe，`build.rs` + `icon/app.ico` 负责把图标写进 exe 资源
+- macOS 任务跑 `macos-15`（Apple Silicon），同时装 `aarch64-apple-darwin` 与 `x86_64-apple-darwin` 两个目标，Xcode 能交叉链接 x86_64，所以一个 runner 就够
+- macOS 侧先跑同一套测试，再复用 `packaging/macos/build_app.sh`，本地和云端只有一套打包逻辑；打包后 `lipo -info` 打印架构做核对
+- `publish` 任务用 `needs: [windows, macos]` 等两个构建都成功，再统一下载产物发 Release，避免两个任务同时去改同一个 Release
 - 缓存 `target` 目录，第二次之后的构建会快不少
 - 同一分支的新推送会取消上一次未完成的运行（`concurrency`）
 
@@ -194,7 +203,7 @@ workflow 里做了这些事：
 
 ## 版本记录
 
-- **v1.2.2**（2026-12-29）macOS 默认源目录改为 `.app` 所在文件夹（不再固定在 `~/Pictures`），把 app 拖进照片文件夹即可直接归档；补 3 个单元测试覆盖 `.app` 包路径解析（含卷根、非 `.app` 目录误判）。
+- **v1.2.2**（2026-12-29）macOS 默认源目录改为 `.app` 所在文件夹（不再固定在 `~/Pictures`），把 app 拖进照片文件夹即可直接归档；补 3 个单元测试覆盖 `.app` 包路径解析（含卷根、非 `.app` 目录误判）。云端构建扩成双平台：同一套 workflow 同时产出 Windows exe 与 macOS 通用版 `.app`，打标签时一起发到 Release。
 - **v1.2.1**（2026-12-29）加 GitHub Actions 云端构建：推代码即编译 Intel + Apple Silicon 通用版 `.app`，产物挂 Artifacts，打 `v*` 标签自动发 Release；仓库初始化 `main` 分支与 `.gitignore`，压缩包名带上版本号。
 - **v1.2.0**（2026-12-29）支持 macOS：窗口尺寸改为运行时按显示器校正、字体按 .ttc 序号取字重（PingFang / Hiragino）、`app.icns` 图标、`packaging/macos/build_app.sh` 一键产出 Intel + Apple Silicon 通用版 `.app`；`windows_subsystem`、`winresource` 等 Windows 专属项改为条件编译。
 - **v1.1.1**（2026-12-29）「开始归档」按钮改回单一主色（去掉右侧补色带），进度条头部也统一为主色，不再有双色拼接；第二色只保留在卡片标题的小色条上。
